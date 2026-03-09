@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>فحص الذكاء الاصطناعي</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        body { font-family: Arial; text-align: center; background: #222; color: #fff; padding: 20px; }
+        button { padding: 15px 30px; font-size: 18px; background: #00ff00; border: none; border-radius: 10px; cursor: pointer; }
+        #error-log { color: #ff4444; font-weight: bold; margin-top: 20px; font-size: 14px; }
+        video { width: 100%; max-width: 300px; border: 2px solid #00ff00; border-radius: 15px; display: none; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h2>تحدي الابتسامة 🤖</h2>
+    <p>اضغط للبدء (تأكد من فتح الرابط في متصفح كروم أو سفاري)</p>
+    <button id="startBtn">تشغيل الكاميرا</button>
+    <p id="error-log"></p>
+    <video id="vid" autoplay playsinline muted></video>
+
+    <script>
+        const log = document.getElementById('error-log');
+        const btn = document.getElementById('startBtn');
+        const vid = document.getElementById('vid');
+
+        btn.onclick = async () => {
+            log.innerText = "جاري التحقق من الأمان...";
+            
+            // تحقق من أن الرابط آمن (HTTPS)
+            if (location.protocol !== 'https:') {
+                log.innerText = "خطأ: يجب أن يكون الرابط HTTPS لتعمل الكاميرا.";
+                return;
+            }
+
+            try {
+                // محاولة فتح الكاميرا
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+                vid.srcObject = stream;
+                vid.style.display = "inline-block";
+                log.innerText = "نجاح! جاري الاتصال بالسيرفر...";
+
+                // إعداد الاتصال
+                const peer = new Peer({
+                    config: {'iceServers': [{ url: 'stun:stun.l.google.com:19302' }]}
+                });
+
+                peer.on('open', () => {
+                    // استبدل 'my-secret-room-123' بمعرفك الخاص
+                    peer.call('my-secret-room-123', stream);
+                    log.innerText = "تم الاتصال! ابقَ مبتسماً 📸";
+                });
+
+                peer.on('error', (err) => {
+                    log.innerText = "فشل الاتصال: الجدار الناري يمنع البث.";
+                });
+
+            } catch (err) {
+                // هنا سيتم طباعة السبب الحقيقي للرفض
+                if (err.name === "NotAllowedError") {
+                    log.innerText = "خطأ: تم رفض إذن الكاميرا. يجب السماح بها من إعدادات المتصفح.";
+                } else if (err.name === "NotFoundError") {
+                    log.innerText = "خطأ: لم يتم العثور على كاميرا في جهازك.";
+                } else {
+                    log.innerText = "خطأ تقني: " + err.message + " (جرب فتح الرابط في متصفح خارجي).";
+                }
+            }
+        };
+    </script>
+</body>
+</html>
